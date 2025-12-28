@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Merge - Drop & Combine Puzzle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+        
+        #gameContainer {
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.4);
+            padding: 30px;
+            position: relative;
+        }
+        
+        #gameTitle {
+            text-align: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff6b6b;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 0px #ffd93d;
+        }
+        
+        #scorePanel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            color: white;
+        }
+        
+        .scoreItem {
+            text-align: center;
+        }
+        
+        .scoreLabel {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .scoreValue {
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        #nextFruitPanel {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        #nextFruitLabel {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        #nextFruitPreview {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+        
+        canvas {
+            display: block;
+            border: 5px solid #ff6b6b;
+            border-radius: 20px;
+            background: linear-gradient(180deg, #fff5e6 0%, #ffe6cc 100%);
+            cursor: crosshair;
+        }
+        
+        #comboText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 64px;
+            font-weight: bold;
+            color: #ffd93d;
+            text-shadow: 4px 4px 0px #ff6b6b;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            z-index: 100;
+        }
+        
+        #comboText.show {
+            opacity: 1;
+            animation: comboFloat 1s ease-out;
+        }
+        
+        @keyframes comboFloat {
+            0% {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -60%) scale(1.2);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -80%) scale(1);
+                opacity: 0;
+            }
+        }
+        
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 30px;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        #gameOverScreen.show {
+            display: flex;
+        }
+        
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        #startScreen.hidden {
+            display: none;
+        }
+        
+        #startScreen h1 {
+            font-size: 64px;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0px #ffd93d;
+        }
+        
+        #startScreen p {
+            font-size: 24px;
+            color: white;
+            margin: 10px 0;
+        }
+        
+        #gameOverScreen h1 {
+            font-size: 64px;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0px #ffd93d;
+        }
+        
+        #gameOverScreen p {
+            font-size: 24px;
+            color: white;
+            margin: 10px 0;
+        }
+        
+        .button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            margin: 10px;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        
+        .button:active {
+            transform: translateY(-1px);
+        }
+        
+        #instructions {
+            text-align: center;
+            margin-top: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        #warningLine {
+            position: absolute;
+            left: 30px;
+            right: 30px;
+            height: 3px;
+            background: rgba(255, 0, 0, 0.5);
+            pointer-events: none;
+            z-index: 50;
+            border-radius: 2px;
+        }
+        
+        #warningText {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 0, 0, 0.8);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: none;
+            z-index: 51;
+        }
+        
+        #warningText.show {
+            display: block;
+            animation: pulse 0.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.1); }
+        }
+        
+        #sessionHighScores {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+        }
+        
+        #sessionHighScores h3 {
+            text-align: center;
+            color: #ff6b6b;
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+        
+        #scoresList {
+            list-style: none;
+            padding: 0;
+        }
+        
+        #scoresList li {
+            padding: 8px;
+            margin: 5px 0;
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+        
+        #scoresList li:first-child {
+            background: linear-gradient(90deg, #ffd93d 0%, #ff6b6b 100%);
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <h1 id="gameTitle">🍉 Fruit Merge 🍉</h1>
+        
+        <div id="scorePanel">
+            <div class="scoreItem">
+                <div class="scoreLabel">Score</div>
+                <div class="scoreValue" id="currentScore">0</div>
+            </div>
+            <div class="scoreItem">
+                <div class="scoreLabel">Combo</div>
+                <div class="scoreValue" id="currentCombo">×1</div>
+            </div>
+            <div class="scoreItem">
+                <div class="scoreLabel">High Score</div>
+                <div class="scoreValue" id="highScore">0</div>
+            </div>
+        </div>
+        
+        <div id="nextFruitPanel">
+            <div id="nextFruitLabel">Next Fruit</div>
+            <div id="nextFruitPreview">🍒</div>
+        </div>
+        
+        <div style="position: relative;">
+            <div id="warningLine"></div>
+            <div id="warningText">⚠️ DANGER ZONE! ⚠️</div>
+            <canvas id="gameCanvas" width="600" height="800"></canvas>
+        </div>
+        
+        <div id="instructions">
+            🖱️ Click anywhere to drop fruit | Merge same fruits to level up! 🍇→🍓→🍊→🍉
+        </div>
+        
+        <div id="sessionHighScores">
+            <h3>🏆 Session Leaderboard 🏆</h3>
+            <ul id="scoresList"></ul>
+        </div>
+        
+        <div id="comboText"></div>
+        
+        <div id="gameOverScreen">
+            <h1>Game Over!</h1>
+            <p id="finalScore">Final Score: 0</p>
+            <p id="finalCombo">Best Combo: ×1</p>
+            <button class="button" onclick="game.restart()">Play Again! 🎮</button>
+        </div>
+        
+        <div id="startScreen">
+            <h1>🍉 Welcome! 🍉</h1>
+            <p style="font-size: 20px; margin: 20px 0;">Drop and merge fruits to create the ultimate watermelon!</p>
+            <div style="font-size: 48px; margin: 30px 0;">
+                🍒 → 🍇 → 🍓 → 🍊 → 🍉
+            </div>
+            <button class="button" onclick="game.startGame()" style="font-size: 32px; padding: 20px 60px;">START GAME! 🎮</button>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
+
